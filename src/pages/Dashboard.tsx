@@ -1,5 +1,5 @@
 // ── FR-1 Dashboard & Analytics ─────────────────────────────────────────────
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { PageHead } from '../App'
 import { useStore } from '../lib/store'
 import type { Channel, ExpenseType, PaymentMethod } from '../types'
@@ -26,20 +26,33 @@ const TREND_BADGE = {
 const monthLabel = (key: string): string =>
   new Date(key + '-01').toLocaleString('en-MY', { month: 'short' })
 
-/** Simple horizontal bar row (styled divs — keeps breakdown cards light). */
+const kFmt = (v: number): string => (v >= 1000 ? v / 1000 + 'k' : String(v))
+
+/** Horizontal bar row for breakdown cards: label left, tabular value right, rounded bar. */
 function BarRow({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
-  const pct = max > 0 ? Math.round((value / max) * 100) : 0
+  const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0
   return (
-    <div style={{ marginBottom: 10 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 3 }}>
+    <div style={{ marginBottom: 11 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 4 }}>
         <span>{label}</span>
-        <span className="muted" style={{ fontVariantNumeric: 'tabular-nums' }}>{RM(value)} · {pct}%</span>
+        <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--ink-2)', fontWeight: 600 }}>
+          {RM(value)} <span className="muted">· {pct}%</span>
+        </span>
       </div>
-      <div style={{ background: 'var(--paper)', border: '1px solid var(--line)', borderRadius: 5, height: 10 }}>
-        <div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: color }} />
+      <div style={{ background: 'var(--paper-2)', borderRadius: 99, height: 8, overflow: 'hidden' }}>
+        <div style={{ width: pct + '%', height: '100%', borderRadius: 99, background: color, transition: 'width 0.4s var(--ease)' }} />
       </div>
     </div>
   )
+}
+
+const chartTooltipStyle: CSSProperties = {
+  background: '#fff',
+  border: '1px solid var(--line)',
+  borderRadius: 8,
+  boxShadow: 'var(--shadow-2)',
+  fontSize: 12.5,
+  padding: '8px 12px',
 }
 
 export default function Dashboard({ toast }: { toast: (msg: string) => void }) {
@@ -116,24 +129,24 @@ export default function Dashboard({ toast }: { toast: (msg: string) => void }) {
     <div>
       <PageHead title="Dashboard" sub={`${monthName} — every sale, every payment, every sen of profit, at a glance.`} />
 
-      {/* FR-1.1 KPI tiles */}
+      {/* FR-1.1 KPI tiles — numbers are the hero */}
       <div className="grid cols-4 mb">
-        <div className="card kpi ok">
+        <div className="card kpi ok hoverable">
           <span className="k-label">Income this month</span>
           <span className="k-value">{RM(analytics.income)}</span>
           <span className="k-note">Payments received in {monthLabel(analytics.thisMonth)}</span>
         </div>
-        <div className="card kpi warn">
+        <div className="card kpi warn hoverable">
           <span className="k-label">Expenses this month</span>
           <span className="k-value">{RM(analytics.expenses)}</span>
           <span className="k-note">Utilities {RM(analytics.expenseByType.utilities)} · Salaries {RM(analytics.expenseByType.salaries)}</span>
         </div>
-        <div className={`card kpi ${analytics.profit >= 0 ? 'ok' : 'bad'}`}>
+        <div className={`card kpi ${analytics.profit >= 0 ? 'ok' : 'bad'} hoverable`}>
           <span className="k-label">Profit this month</span>
           <span className="k-value">{RM(analytics.profit)}</span>
           <span className="k-note">Income − expenses (incl. other {RM(analytics.expenseByType.other)})</span>
         </div>
-        <div className="card kpi bad">
+        <div className="card kpi bad hoverable">
           <span className="k-label">Outstanding (all time)</span>
           <span className="k-value">{RM(analytics.outstandingTotal)}</span>
           <span className="k-note">{analytics.outstandingOrders.length} invoice{analytics.outstandingOrders.length === 1 ? '' : 's'} not fully paid</span>
@@ -141,37 +154,37 @@ export default function Dashboard({ toast }: { toast: (msg: string) => void }) {
       </div>
 
       {/* FR-1.2 Team pay capacity */}
-      <div className="card mb" style={{ borderLeft: `4px solid ${canPay ? 'var(--ok)' : afterSalaries >= -salaries ? 'var(--warn)' : 'var(--bad)'}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <span className={`badge ${canPay ? 'ok' : afterSalaries >= -salaries ? 'warn' : 'bad'}`} style={{ fontSize: 13 }}>
-            {canPay ? '✅ Can pay the team this month' : '⚠️ Cannot fully pay the team this month'}
-          </span>
-          <strong style={{ fontSize: 16 }}>
-            {canPay
-              ? `RM ${Math.abs(afterSalaries).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} left after salaries`
-              : `Short of RM ${Math.abs(afterSalaries).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} after salaries`}
-          </strong>
+      <div className={`callout ${canPay ? 'ok' : 'bad'} mb`}>
+        <span className="co-icon">{canPay ? '✓' : '⚠'}</span>
+        <div className="co-body">
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+            <strong style={{ fontSize: 15 }}>
+              {canPay
+                ? `Can pay the team this month — ${RM(Math.abs(afterSalaries))} left after salaries`
+                : `Cannot fully pay the team this month — short of ${RM(Math.abs(afterSalaries))} after salaries`}
+            </strong>
+          </div>
+          <p style={{ margin: '5px 0 0', fontSize: 12.5, color: 'var(--ink-2)' }}>
+            Profit this month ({RM(analytics.profit)}) vs salary commitment ({RM(salaries)}).
+            In slow months Madam tops up staff wages from personal funds — this indicator shows when that's needed before month-end, not after.
+          </p>
         </div>
-        <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>
-          Profit this month ({RM(analytics.profit)}) vs salary commitment ({RM(salaries)}).
-          In slow months Madam tops up staff wages from personal funds — this indicator shows when that's needed before month-end, not after.
-        </p>
       </div>
 
       {/* FR-1.3 12-month trend */}
       <div className="card mb">
-        <h3 className="section-title">Income, expenses & profit — last 12 months</h3>
-        <div style={{ width: '100%', height: 280 }}>
+        <h3 className="section-title">Income, expenses &amp; profit — last 12 months</h3>
+        <div style={{ width: '100%', height: 260 }}>
           <ResponsiveContainer>
             <LineChart data={analytics.trend} margin={{ top: 6, right: 18, bottom: 0, left: 6 }}>
-              <CartesianGrid stroke="#e8e2d9" strokeDasharray="3 3" />
-              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#5c554e' }} />
-              <YAxis tick={{ fontSize: 12, fill: '#5c554e' }} tickFormatter={(v: number) => (v >= 1000 ? (v / 1000) + 'k' : String(v))} width={44} />
-              <Tooltip formatter={(value) => RM(Number(value))} />
+              <CartesianGrid stroke="#e7e0d4" strokeDasharray="3 3" />
+              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#8b8178' }} tickLine={false} axisLine={{ stroke: '#e7e0d4' }} />
+              <YAxis tick={{ fontSize: 12, fill: '#8b8178' }} tickLine={false} axisLine={false} tickFormatter={kFmt} width={44} />
+              <Tooltip formatter={(value) => RM(Number(value))} contentStyle={chartTooltipStyle} />
               <Legend wrapperStyle={{ fontSize: 12.5 }} />
-              <Line type="monotone" dataKey="income" name="Income" stroke="#2e7d32" strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="expenses" name="Expenses" stroke="#b26a00" strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="profit" name="Profit" stroke="#b3382c" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="income" name="Income" stroke="#1e7a3c" strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: '#1e7a3c' }} activeDot={{ r: 4 }} />
+              <Line type="monotone" dataKey="expenses" name="Expenses" stroke="#b26a00" strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: '#b26a00' }} activeDot={{ r: 4 }} />
+              <Line type="monotone" dataKey="profit" name="Profit" stroke="#a63428" strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: '#a63428' }} activeDot={{ r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -199,12 +212,12 @@ export default function Dashboard({ toast }: { toast: (msg: string) => void }) {
               return (
                 <tr
                   key={p.productId}
-                  style={{ cursor: 'pointer' }}
+                  className="clickable"
                   onClick={() =>
                     toast(`${p.name}: ${p.units} units · ${RM(p.revenue)} revenue · ${isNaN(p.margin) ? 'no recipe — margin unknown' : (p.margin * 100).toFixed(0) + '% margin'} — ${badge.text.toLowerCase()}`)
                   }
                 >
-                  <td>{p.name}</td>
+                  <td style={{ fontWeight: 600 }}>{p.name}</td>
                   <td className="num">{p.units}</td>
                   <td className="num">{RM(p.revenue)}</td>
                   <td className="num">{isNaN(p.margin) ? <span className="muted">— no recipe</span> : (p.margin * 100).toFixed(0) + '%'}</td>
@@ -221,13 +234,13 @@ export default function Dashboard({ toast }: { toast: (msg: string) => void }) {
         <div className="card">
           <h3 className="section-title">Money in — by payment method</h3>
           {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map((m) => (
-            <BarRow key={m} label={METHOD_LABEL[m]} value={analytics.byMethod[m]} max={methodMax} color="var(--info)" />
+            <BarRow key={m} label={METHOD_LABEL[m]} value={analytics.byMethod[m]} max={methodMax} color="linear-gradient(90deg, #1c5d99, #2a6dab)" />
           ))}
         </div>
         <div className="card">
           <h3 className="section-title">Sales value — by channel</h3>
           {(Object.keys(CHANNEL_LABEL) as Channel[]).map((c) => (
-            <BarRow key={c} label={CHANNEL_LABEL[c]} value={analytics.byChannel[c]} max={channelMax} color="var(--red)" />
+            <BarRow key={c} label={CHANNEL_LABEL[c]} value={analytics.byChannel[c]} max={channelMax} color="linear-gradient(90deg, var(--red), #b85042)" />
           ))}
         </div>
       </div>
@@ -236,12 +249,12 @@ export default function Dashboard({ toast }: { toast: (msg: string) => void }) {
       <div className="grid cols-2">
         <div className="card">
           <h3 className="section-title">Outstanding payments</h3>
-          <div style={{ display: 'flex', gap: 24, marginBottom: 12 }}>
-            <div className="kpi bad">
+          <div className="grid cols-2" style={{ gap: 12, marginBottom: 14 }}>
+            <div className="card kpi bad" style={{ padding: '12px 14px', boxShadow: 'none' }}>
               <span className="k-label">Invoices</span>
               <span className="k-value" style={{ fontSize: 20 }}>{analytics.outstandingOrders.length}</span>
             </div>
-            <div className="kpi bad">
+            <div className="card kpi bad" style={{ padding: '12px 14px', boxShadow: 'none' }}>
               <span className="k-label">Total due</span>
               <span className="k-value" style={{ fontSize: 20 }}>{RM(analytics.outstandingTotal)}</span>
             </div>
@@ -275,7 +288,7 @@ export default function Dashboard({ toast }: { toast: (msg: string) => void }) {
         <div className="card">
           <h3 className="section-title">This month's expenses</h3>
           {(Object.keys(EXPENSE_LABEL) as ExpenseType[]).map((t) => (
-            <BarRow key={t} label={EXPENSE_LABEL[t]} value={analytics.expenseByType[t]} max={Math.max(analytics.expenses, 1)} color="var(--warn)" />
+            <BarRow key={t} label={EXPENSE_LABEL[t]} value={analytics.expenseByType[t]} max={Math.max(analytics.expenses, 1)} color="linear-gradient(90deg, #e9a319, #d18a0a)" />
           ))}
           <p className="muted" style={{ margin: '6px 0 0', fontSize: 12.5 }}>
             Utilities cover the kiosk &amp; workshop; salaries are the production team's fixed monthly commitment.

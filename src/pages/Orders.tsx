@@ -148,13 +148,13 @@ function LineEditor({
         <button type="button" className="btn ghost small" onClick={() => setLines([...lines, { productId: '', qty: 1, unitPrice: 0 }])}>
           + Add item
         </button>
-        <strong>Total: {RM(total)}</strong>
+        <strong style={{ fontVariantNumeric: 'tabular-nums' }}>Total: {RM(total)}</strong>
       </div>
     </div>
   )
 }
 
-// ── document preview (printable) ───────────────────────────────────────────
+// ── document preview (printable) — styled like a real invoice sheet ───────
 
 function DocPreview({ order, customer, products }: { order: Order; customer?: Customer; products: Product[] }) {
   const total = orderTotal(order)
@@ -163,17 +163,24 @@ function DocPreview({ order, customer, products }: { order: Order; customer?: Cu
   const out = orderOutstanding(order)
   const productName = (id: string) => products.find((p) => p.id === id)?.name ?? '—'
 
-  const cell: CSSProperties = { padding: '5px 8px', borderBottom: '1px solid #ddd' }
+  const th: CSSProperties = {
+    textAlign: 'left', fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 0.8,
+    color: 'var(--ink-3)', fontWeight: 600, padding: '7px 8px', borderBottom: '2px solid var(--red)',
+  }
+  const thNum: CSSProperties = { ...th, textAlign: 'right' }
+  const td: CSSProperties = { padding: '7px 8px', borderBottom: '1px solid var(--line)', fontSize: 13 }
+  const tdNum: CSSProperties = { ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }
 
   return (
     <div
       className="doc-print"
       style={{
         background: '#fff',
-        border: '1px solid #ccc',
-        borderRadius: 6,
-        padding: '22px 26px',
-        fontFamily: "'Segoe UI', system-ui, sans-serif",
+        border: '1px solid var(--line-2)',
+        borderRadius: 8,
+        padding: '26px 30px',
+        boxShadow: 'var(--shadow-2)',
+        fontFamily: 'var(--font-ui)',
       }}
     >
       <style>{`
@@ -188,55 +195,94 @@ function DocPreview({ order, customer, products }: { order: Order; customer?: Cu
           .drawer-panel { overflow: visible !important; }
         }
       `}</style>
-      <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #b3382c', paddingBottom: 10 }}>
-        <div>
-          <div style={{ fontSize: 21, fontWeight: 800, color: '#b3382c' }}>Kedai Makan Sihat</div>
-          <div style={{ fontSize: 12.5, color: '#5c554e' }}>District A, Selangor</div>
+
+      {/* business header — brand mark + doc identity */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+          <div
+            style={{
+              width: 44, height: 44, borderRadius: 11, flex: 'none',
+              background: 'linear-gradient(140deg, var(--red) 0%, var(--red-dark) 100%)',
+              display: 'grid', placeItems: 'center',
+              color: 'var(--yellow)', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 23,
+              boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.14), 0 2px 6px rgba(0,0,0,0.2)',
+            }}
+          >
+            N
+          </div>
+          <div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 21, fontWeight: 700, letterSpacing: 0.2 }}>
+              Kedai Makan Sihat
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 1 }}>District A, Selangor</div>
+          </div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: 1 }}>{docTypeLabel(order.docType)}</div>
-          <div style={{ fontSize: 12.5 }}>{order.docNo}</div>
-          <div style={{ fontSize: 12.5 }}>Date: {fmtDate(order.date)}</div>
-          {order.dueDate && <div style={{ fontSize: 12.5 }}>Due: {fmtDate(order.dueDate)}</div>}
+          <div style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 1.6, color: 'var(--ink-3)', fontWeight: 700 }}>
+            {docTypeLabel(order.docType)}
+          </div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 700, marginTop: 2 }}>
+            {order.docNo}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--ink-2)', marginTop: 3 }}>Date: {fmtDate(order.date)}</div>
+          {order.dueDate && <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>Due: {fmtDate(order.dueDate)}</div>}
         </div>
       </div>
 
-      <div style={{ margin: '12px 0', fontSize: 13 }}>
-        <div style={{ fontWeight: 700 }}>{customer?.name ?? '—'}</div>
-        <div style={{ color: '#5c554e', fontSize: 12.5 }}>
-          {customer?.type === 'government' ? 'Government customer' : 'Customer'} · {customer?.phone ?? '-'}
+      <div style={{ height: 2, background: 'var(--red)', borderRadius: 2, margin: '14px 0 12px' }} />
+
+      {/* bill to */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 12 }}>
+        <div>
+          <div style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 1, color: 'var(--ink-3)', fontWeight: 600, marginBottom: 3 }}>
+            Bill to
+          </div>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>{customer?.name ?? '—'}</div>
+          <div style={{ color: 'var(--ink-2)', fontSize: 12.5 }}>
+            {customer?.type === 'government' ? 'Government customer' : 'Customer'} · {customer?.phone ?? '-'}
+          </div>
+        </div>
+        <div style={{ textAlign: 'right', fontSize: 12, color: 'var(--ink-2)' }}>
+          {termsLabel[order.terms]}
         </div>
       </div>
 
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      {/* itemized lines */}
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
-          <tr style={{ background: '#faf7f2' }}>
-            <th style={{ ...cell, textAlign: 'left', borderBottom: '2px solid #b3382c' }}>Item</th>
-            <th style={{ ...cell, textAlign: 'right', borderBottom: '2px solid #b3382c' }}>Qty</th>
-            <th style={{ ...cell, textAlign: 'right', borderBottom: '2px solid #b3382c' }}>Unit price</th>
-            <th style={{ ...cell, textAlign: 'right', borderBottom: '2px solid #b3382c' }}>Amount</th>
+          <tr>
+            <th style={th}>Item</th>
+            <th style={thNum}>Qty</th>
+            <th style={thNum}>Unit price</th>
+            <th style={thNum}>Amount</th>
           </tr>
         </thead>
         <tbody>
           {order.lines.map((l, i) => (
             <tr key={i}>
-              <td style={cell}>{productName(l.productId)}</td>
-              <td style={{ ...cell, textAlign: 'right' }}>{l.qty}</td>
-              <td style={{ ...cell, textAlign: 'right' }}>{RM(l.unitPrice)}</td>
-              <td style={{ ...cell, textAlign: 'right' }}>{RM(l.qty * l.unitPrice)}</td>
+              <td style={td}>{productName(l.productId)}</td>
+              <td style={tdNum}>{l.qty}</td>
+              <td style={tdNum}>{RM(l.unitPrice)}</td>
+              <td style={tdNum}>{RM(l.qty * l.unitPrice)}</td>
             </tr>
           ))}
         </tbody>
       </table>
 
-      <div style={{ marginTop: 10, marginLeft: 'auto', width: 260, fontSize: 13 }}>
+      {/* totals */}
+      <div style={{ marginTop: 12, marginLeft: 'auto', width: 290, fontSize: 13 }}>
         <Row label="Subtotal" value={RM(total)} />
         {dep > 0 && <Row label={`Deposit (${Math.round((order.depositPct ?? 0) * 100)}%)`} value={'− ' + RM(dep)} />}
         {paid > 0 && <Row label="Received to date" value={'− ' + RM(paid)} />}
-        <Row label="Balance / Outstanding" value={RM(out)} bold />
+        <div style={{ borderTop: '2px solid var(--red)', marginTop: 6, paddingTop: 7, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span style={{ fontWeight: 700, fontSize: 13.5 }}>{out > 0.005 ? 'Balance / Outstanding' : 'Fully paid'}</span>
+          <span style={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums', color: out > 0.005 ? 'var(--red)' : 'var(--ok)' }}>
+            {RM(out)}
+          </span>
+        </div>
       </div>
 
-      <div style={{ marginTop: 18, paddingTop: 10, borderTop: '1px dashed #ccc', fontSize: 12.5, color: '#5c554e', textAlign: 'center' }}>
+      <div style={{ marginTop: 20, paddingTop: 12, borderTop: '1px dashed var(--line-2)', fontSize: 12, color: 'var(--ink-3)', textAlign: 'center' }}>
         Terima kasih atas sokongan anda — Kedai Makan Sihat
       </div>
     </div>
@@ -245,8 +291,8 @@ function DocPreview({ order, customer, products }: { order: Order; customer?: Cu
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', fontWeight: bold ? 700 : 400 }}>
-      <span>{label}</span>
+    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', fontWeight: bold ? 700 : 400, fontVariantNumeric: 'tabular-nums' }}>
+      <span style={{ color: 'var(--ink-2)' }}>{label}</span>
       <span>{value}</span>
     </div>
   )
@@ -288,7 +334,7 @@ export default function Orders({ toast }: { toast: (msg: string) => void }) {
 
   return (
     <div>
-      <PageHead title="Sales & Invoices" sub="Every sale, catering order and document in one place — FR-2">
+      <PageHead title="Sales & Invoices" sub="Every sale, catering order and document in one place — open a row to see the full invoice and its payments.">
         {isOwner && (
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn" onClick={() => setMode(mode === 'sale' ? 'none' : 'sale')}>
@@ -425,9 +471,9 @@ export default function Orders({ toast }: { toast: (msg: string) => void }) {
           </thead>
           <tbody>
             {filtered.map((o) => (
-              <tr key={o.id} style={{ cursor: 'pointer' }} onClick={() => setOpenId(o.id)}>
+              <tr key={o.id} className="clickable" onClick={() => setOpenId(o.id)}>
                 <td style={{ fontWeight: 600 }}>{o.docNo}</td>
-                <td>{fmtDate(o.date)}</td>
+                <td className="muted">{fmtDate(o.date)}</td>
                 <td>{customerName(o.customerId)}</td>
                 <td>{o.type}</td>
                 <td>
@@ -435,7 +481,7 @@ export default function Orders({ toast }: { toast: (msg: string) => void }) {
                 </td>
                 <td className="num">{RM(orderTotal(o))}</td>
                 <td className="num">{RM(orderPaid(o))}</td>
-                <td className="num" style={{ fontWeight: orderOutstanding(o) > 0 ? 700 : 400 }}>
+                <td className="num" style={{ fontWeight: orderOutstanding(o) > 0 ? 700 : 400, color: orderOutstanding(o) > 0 ? 'var(--bad)' : undefined }}>
                   {RM(orderOutstanding(o))}
                 </td>
                 <td>{statusBadge(o)}</td>
@@ -443,8 +489,11 @@ export default function Orders({ toast }: { toast: (msg: string) => void }) {
             ))}
             {!filtered.length && (
               <tr>
-                <td colSpan={9} className="muted" style={{ textAlign: 'center', padding: 20 }}>
-                  No orders match these filters.
+                <td colSpan={9}>
+                  <div className="empty">
+                    <span className="empty-icon">▤</span>
+                    No orders match these filters.
+                  </div>
                 </td>
               </tr>
             )}
@@ -692,7 +741,7 @@ function CateringForm({
         <button className="btn ghost" onClick={onCancel}>
           Cancel
         </button>
-        <span className="muted" style={{ fontSize: 12.5 }}>
+        <span className="muted" style={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>
           Total {RM(total)}
           {depositPct > 0 && ` · deposit ${RM(dep)} (${depositPct}%) · balance ${RM(total - dep)}`} · {termsLabel[terms]}
         </span>
@@ -735,57 +784,82 @@ function OrderDrawer({
 
   return (
     <div
-      className="drawer-overlay"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(43, 39, 36, 0.45)',
-        zIndex: 50,
-        display: 'flex',
-        justifyContent: 'flex-end',
-      }}
+      className="drawer-overlay scrim"
+      style={{ display: 'flex', justifyContent: 'flex-end' }}
       onClick={onClose}
     >
       <div
         className="drawer-panel"
         style={{
           background: 'var(--paper)',
-          width: 'min(640px, 96vw)',
+          width: 'min(680px, 96vw)',
           height: '100vh',
           overflowY: 'auto',
-          padding: '18px 22px 40px',
-          boxShadow: '-4px 0 24px rgba(0,0,0,0.2)',
+          padding: '20px 24px 44px',
+          boxShadow: '-6px 0 28px rgba(36,31,28,0.28)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginBottom: 12 }}>
+        {/* drawer header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 19 }}>{order.docNo}</h2>
-            <div className="muted" style={{ fontSize: 12.5 }}>
+            <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 600, letterSpacing: 0.2 }}>
+              {order.docNo}
+            </h2>
+            <div className="muted" style={{ fontSize: 12.5, marginTop: 3 }}>
               {docTypeLabel(order.docType)} · {order.type} · {order.channel} · {fmtDate(order.date)}
               {order.dueDate ? ` · due ${fmtDate(order.dueDate)}` : ''}
             </div>
           </div>
-          <button className="btn ghost small" onClick={onClose}>
-            Close ✕
-          </button>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {statusBadge(order)}
+            <button className="btn ghost small" onClick={onClose}>
+              ✕
+            </button>
+          </div>
         </div>
 
-        <div className="card mb">
+        {/* customer summary */}
+        <div className="card">
           <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
             <div>
-              <div className="muted" style={{ fontSize: 11.5, textTransform: 'uppercase' }}>Customer</div>
-              <div style={{ fontWeight: 700 }}>{customer?.name ?? '—'}</div>
+              <div className="k-label" style={{ fontSize: 10.5, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: 600 }}>
+                Customer
+              </div>
+              <div style={{ fontWeight: 700, fontSize: 14.5 }}>{customer?.name ?? '—'}</div>
               <div className="muted" style={{ fontSize: 12 }}>
                 {customer?.type === 'government' ? 'Government' : 'Normal'} · {customer?.phone ?? '-'}
               </div>
             </div>
-            <div style={{ marginLeft: 'auto', textAlign: 'right' }}>{statusBadge(order)}</div>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 22, textAlign: 'right' }}>
+              <div>
+                <div className="muted" style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: 600 }}>Total</div>
+                <div style={{ fontWeight: 700, fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{RM(total)}</div>
+              </div>
+              <div>
+                <div className="muted" style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: 600 }}>Received</div>
+                <div style={{ fontWeight: 700, fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{RM(paid)}</div>
+              </div>
+              <div>
+                <div className="muted" style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: 600 }}>Outstanding</div>
+                <div style={{ fontWeight: 700, fontSize: 15, fontVariantNumeric: 'tabular-nums', color: out > 0.005 ? 'var(--bad)' : 'var(--ok)' }}>
+                  {RM(out)}
+                </div>
+              </div>
+            </div>
           </div>
-          {order.notes && <div className="muted mt" style={{ fontSize: 12.5 }}>📝 {order.notes}</div>}
+          {order.notes && (
+            <div className="muted" style={{ fontSize: 12.5, marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+              ✎ {order.notes}
+            </div>
+          )}
         </div>
 
-        <div className="card mb">
+        {/* line items */}
+        <div className="card">
           <h3 className="section-title">Line items</h3>
           <table className="tbl">
             <thead>
@@ -799,7 +873,7 @@ function OrderDrawer({
             <tbody>
               {order.lines.map((l, i) => (
                 <tr key={i}>
-                  <td>{products.find((p) => p.id === l.productId)?.name ?? l.productId}</td>
+                  <td style={{ fontWeight: 600 }}>{products.find((p) => p.id === l.productId)?.name ?? l.productId}</td>
                   <td className="num">{l.qty}</td>
                   <td className="num">{RM(l.unitPrice)}</td>
                   <td className="num">{RM(l.qty * l.unitPrice)}</td>
@@ -807,21 +881,21 @@ function OrderDrawer({
               ))}
             </tbody>
           </table>
-          <div style={{ textAlign: 'right', marginTop: 8, fontSize: 13.5 }}>
+          <div style={{ textAlign: 'right', marginTop: 8, fontSize: 13 }}>
             <div>
               <span className="muted">Terms:</span> {termsLabel[order.terms]}
             </div>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>Total: {RM(total)}</div>
+            <div style={{ fontWeight: 700, fontSize: 15, fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>Total: {RM(total)}</div>
             {dep > 0 && (
-              <div className="muted">
+              <div className="muted" style={{ fontVariantNumeric: 'tabular-nums' }}>
                 Deposit ({Math.round((order.depositPct ?? 0) * 100)}%): {RM(dep)} · Balance: {RM(total - dep)}
               </div>
             )}
-            <div className="muted">Received: {RM(paid)} · <strong style={{ color: out > 0 ? 'var(--bad)' : 'var(--ok)' }}>Outstanding: {RM(out)}</strong></div>
           </div>
         </div>
 
-        <div className="card mb">
+        {/* payments */}
+        <div className="card">
           <h3 className="section-title">Payments</h3>
           {order.payments.length ? (
             <table className="tbl">
@@ -838,14 +912,17 @@ function OrderDrawer({
                   <tr key={p.id}>
                     <td>{fmtDate(p.date)}</td>
                     <td>{methodLabel[p.method]}</td>
-                    <td>{p.matchedBy ?? '—'}</td>
+                    <td className="muted">{p.matchedBy ?? '—'}</td>
                     <td className="num">{RM(p.amount)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <div className="muted">No payments recorded yet.</div>
+            <div className="empty">
+              <span className="empty-icon">✉</span>
+              No payments recorded yet.
+            </div>
           )}
 
           {isOwner && (
@@ -887,12 +964,13 @@ function OrderDrawer({
           )}
         </div>
 
-        <h3 className="section-title no-print">Document preview</h3>
-        <div className="no-print mb" style={{ display: 'flex', gap: 8 }}>
+        {/* document preview — the wow moment */}
+        <h3 className="section-title no-print" style={{ marginBottom: 10 }}>Document preview</h3>
+        <div className="no-print" style={{ display: 'flex', gap: 8, marginBottom: 12, alignItems: 'center' }}>
           <button className="btn small" onClick={() => window.print()}>
-            🖨 Print {docTypeLabel(order.docType).toLowerCase()}
+            Print {docTypeLabel(order.docType).toLowerCase()}
           </button>
-          <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>
+          <span className="muted" style={{ fontSize: 12 }}>
             Archive: document retrievable from this order (FR-2.5).
           </span>
         </div>

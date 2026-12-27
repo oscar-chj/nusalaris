@@ -15,9 +15,9 @@ const monthKey = (n: number) => {
 const customers = [
   { id: 'c1', name: 'Walk-in (Kiosk)', type: 'normal' as const, phone: '-', notes: 'Daily customers, pay immediately' },
   { id: 'c2', name: 'Jabatan Perkhidmatan A', type: 'government' as const, phone: '03-8XXX-XXXX', notes: 'Single contact person — the department contact. Pays at end of programme, typically 1–2 months late.' },
-  { id: 'c3', name: 'Sekolah Kebangsaan A A', type: 'government' as const, phone: '03-XXXX-XXXX', notes: 'Canteen catering, term programmes' },
+  { id: 'c3', name: 'Sekolah Kebangsaan A', type: 'government' as const, phone: '03-XXXX-XXXX', notes: 'Canteen catering, term programmes' },
   { id: 'c4', name: 'Puan Siti (regular)', type: 'normal' as const, phone: '012-3456789', notes: 'Weekly kuih orders via WhatsApp' },
-  { id: 'c5', name: 'Persatuan Penduduk A A', type: 'normal' as const, phone: '019-8765432', notes: 'Community event catering' },
+  { id: 'c5', name: 'Persatuan Penduduk A', type: 'normal' as const, phone: '019-8765432', notes: 'Community event catering' },
   { id: 'c6', name: 'En. Lim (corporate)', type: 'normal' as const, phone: '013-2468101', notes: 'Office party catering' },
 ]
 
@@ -39,8 +39,8 @@ const ingredients = [
     { date: '2026-12-01', cost: 3.2, supplier: 'Wholesaler B' },
   ] },
   { id: 'i2', name: 'Coconut milk (santan)', unit: 'L', currentCost: 7.5, costHistory: [
-    { date: '2026-09-10', cost: 8.0, supplier: 'Wet Market A A' },
-    { date: '2026-12-01', cost: 7.5, supplier: 'Wet Market A A' },
+    { date: '2026-09-10', cost: 8.0, supplier: 'Wet Market A' },
+    { date: '2026-12-01', cost: 7.5, supplier: 'Wet Market A' },
   ] },
   { id: 'i3', name: 'Flour (tepung gandum)', unit: 'kg', currentCost: 2.4, costHistory: [
     { date: '2026-08-15', cost: 2.2, supplier: 'Grocer C' },
@@ -63,12 +63,12 @@ const ingredients = [
     { date: '2026-12-01', cost: 18.5, supplier: 'Baking Supplier E' },
   ] },
   { id: 'i8', name: 'Chicken (ayam)', unit: 'kg', currentCost: 10.5, costHistory: [
-    { date: '2026-09-15', cost: 9.9, supplier: 'Wet Market A A' },
-    { date: '2026-12-08', cost: 10.5, supplier: 'Wet Market A A' },
+    { date: '2026-09-15', cost: 9.9, supplier: 'Wet Market A' },
+    { date: '2026-12-08', cost: 10.5, supplier: 'Wet Market A' },
   ] },
   { id: 'i9', name: 'Pandan leaves', unit: 'bundle', currentCost: 2.0, costHistory: [
-    { date: '2026-09-10', cost: 1.8, supplier: 'Wet Market A A' },
-    { date: '2026-12-01', cost: 2.0, supplier: 'Wet Market A A' },
+    { date: '2026-09-10', cost: 1.8, supplier: 'Wet Market A' },
+    { date: '2026-12-01', cost: 2.0, supplier: 'Wet Market A' },
   ] },
   { id: 'i10', name: 'Sambal paste base', unit: 'kg', currentCost: 12.0, costHistory: [
     { date: '2026-09-15', cost: 11.5, supplier: 'Own production' },
@@ -86,7 +86,7 @@ const recipes = [
 ]
 
 const purchases = [
-  { id: 'pur1', date: daysAgo(26), supplier: 'Wet Market A A', lines: [ { ingredientId: 'i2', qty: 10, unitCost: 7.5 }, { ingredientId: 'i8', qty: 8, unitCost: 10.5 }, { ingredientId: 'i9', qty: 6, unitCost: 2.0 } ], receiptImage: undefined, total: 10 * 7.5 + 8 * 10.5 + 6 * 2.0 },
+  { id: 'pur1', date: daysAgo(26), supplier: 'Wet Market A', lines: [ { ingredientId: 'i2', qty: 10, unitCost: 7.5 }, { ingredientId: 'i8', qty: 8, unitCost: 10.5 }, { ingredientId: 'i9', qty: 6, unitCost: 2.0 } ], receiptImage: undefined, total: 10 * 7.5 + 8 * 10.5 + 6 * 2.0 },
   { id: 'pur2', date: daysAgo(20), supplier: 'Wholesaler B', lines: [ { ingredientId: 'i1', qty: 50, unitCost: 3.2 }, { ingredientId: 'i3', qty: 25, unitCost: 2.4 }, { ingredientId: 'i5', qty: 20, unitCost: 2.85 } ], receiptImage: undefined, total: 50 * 3.2 + 25 * 2.4 + 20 * 2.85 },
   { id: 'pur3', date: daysAgo(12), supplier: 'Baking Supplier E', lines: [ { ingredientId: 'i6', qty: 10, unitCost: 22.0 }, { ingredientId: 'i7', qty: 6, unitCost: 18.5 } ], receiptImage: undefined, total: 10 * 22.0 + 6 * 18.5 },
   { id: 'pur4', date: daysAgo(5), supplier: 'Farm D', lines: [ { ingredientId: 'i4', qty: 20, unitCost: 13.5 } ], receiptImage: undefined, total: 20 * 13.5 },

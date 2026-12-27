@@ -78,7 +78,22 @@ export default function Team({ toast }: { toast: (msg: string) => void }) {
           <tbody>
             {data.team.map((m) => (
               <tr key={m.id}>
-                <td><strong>{m.name}</strong></td>
+                <td>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span
+                      aria-hidden
+                      style={{
+                        width: 28, height: 28, borderRadius: 999, flex: 'none',
+                        background: 'var(--red-soft)', color: 'var(--red)',
+                        display: 'grid', placeItems: 'center',
+                        fontSize: 12.5, fontWeight: 700,
+                      }}
+                    >
+                      {m.name.trim().charAt(0).toUpperCase()}
+                    </span>
+                    <strong>{m.name}</strong>
+                  </div>
+                </td>
                 <td>
                   <span className={`badge ${m.role === 'owner' ? 'info' : 'muted'}`}>{m.role}</span>
                 </td>
@@ -89,29 +104,37 @@ export default function Team({ toast }: { toast: (msg: string) => void }) {
                 )}
               </tr>
             ))}
+            {!data.team.length && (
+              <tr>
+                <td colSpan={isOwner ? 3 : 2}>
+                  <div className="empty">
+                    <span className="empty-icon">◉</span>
+                    No team members yet.
+                  </div>
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
         <p className="muted" style={{ margin: '10px 0 0' }}>
-          Staff are the production housewives — “Production semua orang boleh buat — Madam handles A to Z.”
+          Staff are the production team — “Production semua orang boleh buat — Madam handles A to Z.”
           Purchasing, recipes, sales, reconciliation and follow-ups all run through the owner today.
         </p>
 
         {isOwner && (
-          <div style={{ marginTop: '14px' }}>
-            <div className="form-grid" style={{ maxWidth: '480px' }}>
-              <label className="field">
-                Name
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Staff C (production)" />
-              </label>
-              <label className="field">
-                Role
-                <select value={newRole} onChange={(e) => setNewRole(e.target.value as Role)}>
-                  <option value="staff">staff</option>
-                  <option value="owner">owner</option>
-                </select>
-              </label>
-            </div>
-            <button className="btn mt" onClick={addMember}>Add team member</button>
+          <div className="mt" style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+            <label className="field" style={{ maxWidth: 260, marginBottom: 0 }}>
+              Name
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Staff C (production)" />
+            </label>
+            <label className="field" style={{ maxWidth: 160, marginBottom: 0 }}>
+              Role
+              <select value={newRole} onChange={(e) => setNewRole(e.target.value as Role)}>
+                <option value="staff">staff</option>
+                <option value="owner">owner</option>
+              </select>
+            </label>
+            <button className="btn" onClick={addMember}>Add team member</button>
           </div>
         )}
       </div>
@@ -144,11 +167,14 @@ export default function Team({ toast }: { toast: (msg: string) => void }) {
           “For them I prefer for them to just key in and they can see the figures, but on others will
           be me… because I need to control first.” — the Owner
         </p>
-        <p className="muted" style={{ margin: '8px 0 0' }}>
-          Honest note for this prototype: the enforcement here is UI gating only (owner-only forms and
-          buttons hidden for staff) — there is no real login. The Owner / Staff role switch lives in
-          the sidebar so you can demo both views. A real authentication layer is future work.
-        </p>
+        <div className="callout warn mt">
+          <span className="co-icon">⚠</span>
+          <div className="co-body">
+            Honest note for this prototype: the enforcement here is UI gating only (owner-only forms and
+            buttons hidden for staff) — there is no real login. The Owner / Staff role switch lives in
+            the sidebar so you can demo both views. A real authentication layer is future work.
+          </div>
+        </div>
       </div>
 
       {/* ── Community vision / succession ── */}
@@ -161,12 +187,13 @@ export default function Team({ toast }: { toast: (msg: string) => void }) {
         </p>
         <blockquote style={{
           borderLeft: '3px solid var(--red)', margin: '12px 0', padding: '4px 14px',
-          color: 'var(--ink-soft)', fontStyle: 'italic',
+          color: 'var(--ink-2)', fontStyle: 'italic',
+          fontFamily: 'var(--font-display)', fontSize: 15.5,
         }}>
           “Maybe in 10 years, one of them will be the CEO.”
         </blockquote>
         <p className="muted">
-          the Owner is 64 and openly planning succession — she wants Nusalaris simple enough that
+          The owner is of retirement age and openly planning succession — she wants Nusalaris simple enough that
           whoever takes over can see every sale, payment and profit without her. The permission model
           above is the first step: staff learn to key in data and read the figures today, so they can
           own the whole system tomorrow.

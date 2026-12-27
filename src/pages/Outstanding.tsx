@@ -92,26 +92,26 @@ export default function Outstanding({ toast }: { toast: (msg: string) => void })
           <div className="k-note">{orders.length} invoice{orders.length === 1 ? '' : 's'} unpaid</div>
         </div>
         <div className="card kpi">
-          <div className="k-label">Deposit due vs balance</div>
-          <div className="k-value" style={{ fontSize: 18 }}>{RM(depositDue)} <span className="muted" style={{ fontWeight: 400 }}>deposit</span></div>
-          <div className="k-value" style={{ fontSize: 18 }}>{RM(balanceDue)} <span className="muted" style={{ fontWeight: 400 }}>balance</span></div>
+          <div className="k-label">Deposit vs balance</div>
+          <div className="k-value">{RM(depositDue)}</div>
+          <div className="k-note">deposits not yet in · {RM(balanceDue)} balance portion</div>
         </div>
         <div className="card kpi warn">
           <div className="k-label">Overdue</div>
           <div className="k-value">{overdue.length}</div>
           <div className="k-note">{RM(overdueTotal)} past due date</div>
         </div>
-        <div className="card">
-          <div className="k-label" style={{ fontSize: 12, color: 'var(--ink-soft)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Aging</div>
+        <div className="card kpi">
+          <div className="k-label">Aging</div>
           {AGING_BUCKETS.map((b) => (
-            <div key={b} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+            <div key={b} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, padding: '2px 0' }}>
               <span className="muted">{b}</span>
-              <strong>{agingCounts.get(b) || 0}</strong>
+              <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{agingCounts.get(b) || 0}</strong>
             </div>
           ))}
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, padding: '2px 0' }}>
             <span className="muted">no due date</span>
-            <strong>{agingCounts.get('no due date') || 0}</strong>
+            <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{agingCounts.get('no due date') || 0}</strong>
           </div>
         </div>
       </div>
@@ -120,7 +120,10 @@ export default function Outstanding({ toast }: { toast: (msg: string) => void })
       <div className="card">
         <h2 className="section-title">Outstanding invoices</h2>
         {orders.length === 0 ? (
-          <p className="muted">Nothing outstanding. Semua sudah bayar. ✨</p>
+          <div className="empty">
+            <span className="empty-icon">✓</span>
+            Nothing outstanding — semua sudah bayar.
+          </div>
         ) : (
           <table className="tbl">
             <thead>
@@ -211,7 +214,8 @@ function FragmentRow(props: {
   return (
     <>
       <tr
-        style={{ cursor: 'pointer', background: expanded ? 'var(--yellow-soft)' : undefined }}
+        className="clickable"
+        style={expanded ? { background: 'var(--paper-2)' } : undefined}
         onClick={onToggle}
         title="Click to see follow-up history"
       >
@@ -219,7 +223,7 @@ function FragmentRow(props: {
         <td>
           <div>{cName}</div>
           {cType === 'government' ? (
-            <span className="badge info" title="Government clients typically pay 1–2 months late" style={{ marginTop: 2 }}>
+            <span className="badge info" title="Government clients typically pay 1–2 months late" style={{ marginTop: 3 }}>
               GOV — pays late 1–2 months
             </span>
           ) : (
@@ -229,7 +233,9 @@ function FragmentRow(props: {
         <td>{fmtDate(o.date)}</td>
         <td>
           {o.dueDate ? fmtDate(o.dueDate) : <span className="muted">—</span>}
-          {daysOver > 0 && <div style={{ color: 'var(--bad)', fontWeight: 600, fontSize: 12 }}>{daysOver}d overdue</div>}
+          {daysOver > 0 && (
+            <div style={{ color: 'var(--bad)', fontWeight: 700, fontSize: 12, marginTop: 1 }}>{daysOver}d overdue</div>
+          )}
         </td>
         <td className="num">{RM(orderTotal(o))}</td>
         <td className="num">{RM(orderPaid(o))}</td>
@@ -245,26 +251,36 @@ function FragmentRow(props: {
       {expanded && (
         <tr>
           <td colSpan={role === 'owner' ? 9 : 8} style={{ background: 'var(--paper)' }}>
-            <div style={{ padding: '4px 0' }}>
-              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>Follow-up history — {cName}</div>
+            <div style={{ padding: '10px 6px 6px' }}>
+              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
+                Follow-up history — {cName}
+                <span className="muted" style={{ fontWeight: 500, fontSize: 12 }}> ({history.length} logged)</span>
+              </div>
               {history.length === 0 ? (
-                <div className="muted" style={{ fontSize: 13 }}>No reminders sent yet.</div>
+                <div className="empty" style={{ padding: '14px 20px' }}>
+                  <span className="empty-icon">◔</span>
+                  No reminders sent yet — the row above is where "I lupa sendiri" starts.
+                </div>
               ) : (
-                <table className="tbl">
-                  <thead>
-                    <tr><th>Channel</th><th>Date</th><th>Invoice</th><th>Note</th></tr>
-                  </thead>
-                  <tbody>
-                    {history.map((r) => (
-                      <tr key={r.id}>
-                        <td>{r.channel === 'whatsapp' ? '💬 WhatsApp' : '✉️ Email'}</td>
-                        <td>{fmtDate(r.sentAt)}</td>
-                        <td>{docNoFor(r.orderId)}</td>
-                        <td className="muted">{r.note ?? '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div style={{ borderLeft: '2px solid var(--line-2)', marginLeft: 4, paddingLeft: 18 }}>
+                  {history.map((r) => (
+                    <div key={r.id} style={{ position: 'relative', paddingBottom: 12 }}>
+                      <span
+                        style={{
+                          position: 'absolute', left: -23.5, top: 4,
+                          width: 9, height: 9, borderRadius: '50%',
+                          background: r.channel === 'whatsapp' ? 'var(--ok)' : 'var(--info)',
+                          boxShadow: '0 0 0 2px var(--paper)',
+                        }}
+                      />
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>
+                        {r.channel === 'whatsapp' ? 'WhatsApp' : 'Email'} · {docNoFor(r.orderId)}
+                        <span className="muted" style={{ fontWeight: 500 }}> · {fmtDate(r.sentAt)}</span>
+                      </div>
+                      {r.note && <div className="muted" style={{ fontSize: 12.5, marginTop: 1 }}>{r.note}</div>}
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </td>
@@ -287,71 +303,125 @@ function ReminderModal(props: {
   const { order, customerName, canLog, onClose, onLog, toast } = props
   const [channel, setChannel] = useState<ReminderChannel>('whatsapp')
   const [note, setNote] = useState('')
+  const [showEmail, setShowEmail] = useState(false)
+  const [copiedWa, setCopiedWa] = useState(false)
+  const [copiedEmail, setCopiedEmail] = useState(false)
 
   const wa = whatsappReminderText(order, customerName)
   const subject = emailReminderSubject(order)
   const body = emailReminderBody(order, customerName)
 
+  const copyWa = async () => {
+    const ok = await copyText(wa)
+    toast(ok ? 'WhatsApp message copied — paste and send' : 'Copy failed — select the text manually')
+    if (ok) {
+      setCopiedWa(true)
+      setTimeout(() => setCopiedWa(false), 2200)
+    }
+  }
+
+  const copyEmail = async () => {
+    const ok = await copyText(`Subject: ${subject}\n\n${body}`)
+    toast(ok ? 'Email draft copied' : 'Copy failed — select the text manually')
+    if (ok) {
+      setCopiedEmail(true)
+      setTimeout(() => setCopiedEmail(false), 2200)
+    }
+  }
+
   return (
     <div
-      style={{ position: 'fixed', inset: 0, background: 'rgba(43,39,36,0.45)', display: 'grid', placeItems: 'center', zIndex: 50, padding: 20 }}
+      className="scrim"
+      style={{ display: 'grid', placeItems: 'center', padding: 24 }}
       onClick={onClose}
     >
       <div
         className="card"
-        style={{ maxWidth: 640, width: '100%', maxHeight: '88vh', overflowY: 'auto', background: '#fff' }}
+        style={{ maxWidth: 620, width: '100%', maxHeight: '88vh', overflowY: 'auto' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <h2 className="section-title" style={{ margin: 0 }}>
-            Send a reminder — {order.docNo} · {customerName}
-          </h2>
-          <button className="btn ghost small" onClick={onClose}>Close</button>
+        {/* header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+          <div>
+            <h2 className="section-title" style={{ fontFamily: 'var(--font-display)', fontSize: 19, margin: 0 }}>
+              Send a reminder
+            </h2>
+            <p className="muted" style={{ margin: '2px 0 0', fontSize: 12.5 }}>
+              {order.docNo} · {customerName} · {RM(orderOutstanding(order))} outstanding
+            </p>
+          </div>
+          <button className="btn ghost small" onClick={onClose} aria-label="Close">✕</button>
         </div>
 
-        <div className="mt" style={{ marginBottom: 8, fontSize: 13 }}>
-          Channel:{' '}
-          <label style={{ marginRight: 14, fontWeight: 600 }}>
-            <input type="radio" name="rem-channel" checked={channel === 'whatsapp'} onChange={() => setChannel('whatsapp')} style={{ width: 'auto', marginRight: 4 }} />
-            WhatsApp
-          </label>
-          <label style={{ fontWeight: 600 }}>
-            <input type="radio" name="rem-channel" checked={channel === 'email'} onChange={() => setChannel('email')} style={{ width: 'auto', marginRight: 4 }} />
-            Email
-          </label>
+        {/* channel switch */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 16 }}>
+          <span className="muted" style={{ fontSize: 11.5, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6 }}>Channel</span>
+          <div style={{ display: 'inline-flex', gap: 3, background: 'var(--paper-2)', borderRadius: 9, padding: 3 }}>
+            {(['whatsapp', 'email'] as const).map((ch) => (
+              <button
+                key={ch}
+                onClick={() => setChannel(ch)}
+                style={{
+                  border: 'none', borderRadius: 7, padding: '5px 14px', cursor: 'pointer',
+                  fontFamily: 'var(--font-ui)', fontSize: 12.5, fontWeight: 600,
+                  background: channel === ch ? 'var(--card)' : 'transparent',
+                  color: channel === ch ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: channel === ch ? '0 1px 3px rgba(36,31,28,0.12)' : 'none',
+                }}
+              >
+                {ch === 'whatsapp' ? 'WhatsApp' : 'Email'}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <h3 className="section-title" style={{ fontSize: 13 }}>WhatsApp message (ready to send)</h3>
-        <pre className="preserve">{wa}</pre>
-        <button
-          className="btn ghost small"
-          style={{ marginTop: 8 }}
-          onClick={async () => {
-            const ok = await copyText(wa)
-            toast(ok ? 'WhatsApp message copied — paste and send' : 'Copy failed — select the text manually')
-          }}
-        >
-          Copy WhatsApp message
-        </button>
-
-        <h3 className="section-title" style={{ fontSize: 13, marginTop: 16 }}>Email draft</h3>
-        <div className="field" style={{ marginBottom: 6 }}>
-          <label className="field" style={{ marginBottom: 6 }}>
-            Subject
-            <input readOnly value={subject} />
-          </label>
-          <pre className="preserve" style={{ marginTop: 0 }}>{body}</pre>
+        {/* WhatsApp message — chat-style bubble */}
+        <div style={{ marginTop: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7 }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--ok)', flex: 'none' }} />
+            <span style={{ fontSize: 12.5, fontWeight: 700 }}>{customerName}</span>
+            <span className="muted" style={{ fontSize: 11.5 }}>WhatsApp · ready to send</span>
+          </div>
+          <pre
+            className="preserve"
+            style={{
+              borderRadius: 14, borderTopLeftRadius: 4,
+              background: 'var(--paper)', border: '1px solid var(--line)',
+              margin: 0,
+            }}
+          >
+            {wa}
+          </pre>
+          <button className="btn small" style={{ marginTop: 10 }} onClick={copyWa}>
+            {copiedWa ? '✓ Copied' : 'Copy WhatsApp message'}
+          </button>
         </div>
-        <button
-          className="btn ghost small"
-          onClick={async () => {
-            const ok = await copyText(`Subject: ${subject}\n\n${body}`)
-            toast(ok ? 'Email draft copied' : 'Copy failed — select the text manually')
-          }}
-        >
-          Copy email draft
-        </button>
 
+        {/* Email draft — collapsible */}
+        <div style={{ marginTop: 16, borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+          <button
+            className="btn ghost small"
+            onClick={() => setShowEmail(!showEmail)}
+            style={{ width: '100%', justifyContent: 'space-between' }}
+          >
+            <span>✉ &nbsp;Email draft (alternative)</span>
+            <span className="muted">{showEmail ? '▴' : '▾'}</span>
+          </button>
+          {showEmail && (
+            <div style={{ marginTop: 10 }}>
+              <label className="field" style={{ marginBottom: 8 }}>
+                Subject
+                <input readOnly value={subject} />
+              </label>
+              <pre className="preserve" style={{ marginTop: 0 }}>{body}</pre>
+              <button className="btn small" onClick={copyEmail}>
+                {copiedEmail ? '✓ Copied' : 'Copy email draft'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Log */}
         {canLog ? (
           <>
             <label className="field" style={{ marginTop: 16 }}>

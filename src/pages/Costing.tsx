@@ -118,6 +118,7 @@ export default function Costing({ toast }: { toast: (msg: string) => void }) {
   const helperCost = helper && helperRecipe ? costPerUnit(helperRecipe, data.ingredients) : 0
   const helperCurrentMargin = helper ? marginPct(helper.price, helperCost) : 0
   const helperSuggested = roundTo50(suggestedPrice(helperCost, helperMargin / 100))
+  const helperDiff = helper ? helperSuggested - helper.price : 0
 
   return (
     <>
@@ -150,61 +151,67 @@ export default function Costing({ toast }: { toast: (msg: string) => void }) {
               const cheap = cheapestSupplier(ing)
               return (
                 <Fragment key={ing.id}>
-                  <tr>
+                  <tr
+                    className="clickable"
+                    style={expand === ing.id ? { background: 'var(--paper-2)' } : undefined}
+                    onClick={() => setExpand(expand === ing.id ? null : ing.id)}
+                  >
                     <td><strong>{ing.name}</strong></td>
                     <td className="muted">{ing.unit}</td>
-                    <td className="num">{RM(ing.currentCost)}</td>
+                    <td className="num" style={{ fontWeight: 600 }}>{RM(ing.currentCost)}</td>
                     <td>{latest?.supplier ?? '—'}</td>
                     <td>
                       {!t && <span className="muted">–</span>}
                       {t && t.dir === 'up' && (
-                        <span style={{ color: 'var(--bad)', fontWeight: 600 }}>▲ +{pct(t.pct)}</span>
+                        <span style={{ color: 'var(--bad)', fontWeight: 600, fontSize: 12.5 }}>▲ +{pct(t.pct)}</span>
                       )}
                       {t && t.dir === 'down' && (
-                        <span style={{ color: 'var(--ok)', fontWeight: 600 }}>▼ {pct(t.pct)}</span>
+                        <span style={{ color: 'var(--ok)', fontWeight: 600, fontSize: 12.5 }}>▼ {pct(t.pct)}</span>
                       )}
                     </td>
                     <td>
                       <button
                         className="btn ghost small"
-                        onClick={() => setExpand(expand === ing.id ? null : ing.id)}
+                        onClick={(e) => { e.stopPropagation(); setExpand(expand === ing.id ? null : ing.id) }}
                       >
-                        {expand === ing.id ? 'Hide' : 'Compare'}
+                        {expand === ing.id ? '▴ Hide' : 'Compare ▾'}
                       </button>
                     </td>
                   </tr>
                   {expand === ing.id && (
                     <tr>
-                      <td colSpan={6} style={{ background: 'var(--paper)' }}>
-                        <table className="tbl">
-                          <thead>
-                            <tr>
-                              <th>Date</th>
-                              <th className="num">Cost</th>
-                              <th>Supplier</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {h.map((pt) => {
-                              const isCheapest = cheap !== null && Math.abs(pt.cost - cheap.cost) < 0.005
-                              return (
-                                <tr key={pt.date + pt.supplier} style={isCheapest ? { background: 'var(--ok-bg)' } : undefined}>
-                                  <td>{fmtDate(pt.date)}</td>
-                                  <td className="num">{RM(pt.cost)}</td>
-                                  <td>
-                                    {pt.supplier}{' '}
-                                    {isCheapest && <span className="tag">cheapest source</span>}
-                                  </td>
-                                </tr>
-                              )
-                            })}
-                          </tbody>
-                        </table>
-                        {cheap && (
-                          <p className="muted" style={{ margin: '8px 0 0' }}>
-                            Cheapest source across history: <strong>{cheap.supplier}</strong> at {RM(cheap.cost)} per {ing.unit}.
-                          </p>
-                        )}
+                      <td colSpan={6} style={{ background: 'var(--paper-2)' }}>
+                        <div style={{ padding: '8px 10px' }}>
+                          <table className="tbl" style={{ background: 'var(--card)', borderRadius: 'var(--radius-s)' }}>
+                            <thead>
+                              <tr>
+                                <th>Date</th>
+                                <th className="num">Cost</th>
+                                <th>Supplier</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {h.map((pt) => {
+                                const isCheapest = cheap !== null && Math.abs(pt.cost - cheap.cost) < 0.005
+                                return (
+                                  <tr key={pt.date + pt.supplier} style={isCheapest ? { background: 'var(--ok-bg)' } : undefined}>
+                                    <td>{fmtDate(pt.date)}</td>
+                                    <td className="num">{RM(pt.cost)}</td>
+                                    <td>
+                                      {pt.supplier}{' '}
+                                      {isCheapest && <span className="tag">cheapest</span>}
+                                    </td>
+                                  </tr>
+                                )
+                              })}
+                            </tbody>
+                          </table>
+                          {cheap && (
+                            <p className="muted" style={{ margin: '8px 0 0', fontSize: 12.5 }}>
+                              Cheapest source across history: <strong>{cheap.supplier}</strong> at {RM(cheap.cost)} per {ing.unit}.
+                            </p>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -279,7 +286,7 @@ export default function Costing({ toast }: { toast: (msg: string) => void }) {
             <button className="btn ghost small" onClick={() => setLines((ls) => [...ls, { ingredientId: '', qty: '', unitCost: '' }])}>
               + Add line
             </button>
-            <label style={{ display: 'flex', gap: '6px', alignItems: 'center', fontSize: '13px', color: 'var(--ink-soft)' }}>
+            <label style={{ display: 'flex', gap: '6px', alignItems: 'center', fontSize: '13px', color: 'var(--ink-2)' }}>
               <input
                 type="checkbox" checked={receipt} onChange={(e) => setReceipt(e.target.checked)}
                 style={{ width: 'auto' }}
@@ -311,10 +318,10 @@ export default function Costing({ toast }: { toast: (msg: string) => void }) {
               return (
                 <tr key={p.id}>
                   <td>{fmtDate(p.date)}</td>
-                  <td>{p.supplier}</td>
+                  <td><strong>{p.supplier}</strong></td>
                   <td>{summary}</td>
-                  <td className="num">{RM(p.total)}</td>
-                  <td>{p.receiptImage ? <span className="tag">receipt on file</span> : <span className="muted">—</span>}</td>
+                  <td className="num" style={{ fontWeight: 600 }}>{RM(p.total)}</td>
+                  <td>{p.receiptImage ? <span className="tag">✓ receipt on file</span> : <span className="muted">—</span>}</td>
                 </tr>
               )
             })}
@@ -325,14 +332,23 @@ export default function Costing({ toast }: { toast: (msg: string) => void }) {
       {/* ── FR-5.3: recipe costing ── */}
       <div className="card mb">
         <h2 className="section-title">Recipe costing — cost per unit &amp; margin</h2>
-        <div className="form-grid mb" style={{ maxWidth: '260px' }}>
-          <label className="field">
-            Target margin for suggested price ({target}%)
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)' }}>Target margin for suggested price</span>
+          <span
+            style={{
+              display: 'inline-flex', alignItems: 'baseline', gap: 6,
+              background: 'var(--paper-2)', borderRadius: 8, padding: '4px 12px',
+              fontWeight: 700, fontVariantNumeric: 'tabular-nums',
+            }}
+          >
             <input
               type="number" min="0" max="80" value={target}
               onChange={(e) => setTarget(Math.max(0, Math.min(80, Number(e.target.value) || 0)))}
+              style={{ width: 58, padding: '2px 6px', fontWeight: 700 }}
             />
-          </label>
+            <span style={{ fontSize: 13, color: 'var(--ink-2)' }}>%</span>
+          </span>
+          <span className="muted" style={{ fontSize: 12 }}>colors: ok ≥ 40% · watch 25–40% · thin &lt; 25%</span>
         </div>
         <table className="tbl">
           <thead>
@@ -353,6 +369,7 @@ export default function Costing({ toast }: { toast: (msg: string) => void }) {
               const cpu = costPerUnit(recipe, data.ingredients)
               const m = marginPct(product.price, cpu)
               const sugg = suggestedPrice(cpu, target / 100)
+              const priceUp = sugg > product.price * 1.15
               return (
                 <tr key={product.id}>
                   <td><strong>{product.name}</strong></td>
@@ -364,7 +381,10 @@ export default function Costing({ toast }: { toast: (msg: string) => void }) {
                   <td className="num">{RM(cpu)}</td>
                   <td className="num">{RM(product.price)}</td>
                   <td>{marginBadge(m)}</td>
-                  <td className="num">{RM(sugg)}</td>
+                  <td className="num" style={priceUp ? { fontWeight: 700, color: 'var(--bad)' } : { fontWeight: 700 }}>
+                    {RM(sugg)}
+                    {priceUp && <span style={{ fontSize: 11, fontWeight: 600 }}> ▲</span>}
+                  </td>
                 </tr>
               )
             })}
@@ -376,56 +396,59 @@ export default function Costing({ toast }: { toast: (msg: string) => void }) {
       <div className="grid cols-2">
         <div className="card">
           <h2 className="section-title">Pricing helper</h2>
-          <div className="form-grid mb">
-            <label className="field">
-              Product
-              <select value={helper?.id ?? ''} onChange={(e) => setHelperProduct(e.target.value)}>
-                {withRecipe.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <label className="field mb">
+            Product
+            <select value={helper?.id ?? ''} onChange={(e) => setHelperProduct(e.target.value)}>
+              {withRecipe.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </label>
           {helper && (
             <>
-              <table className="tbl mb">
-                <tbody>
-                  <tr>
-                    <td>Cost per unit</td>
-                    <td className="num">{RM(helperCost)}</td>
-                  </tr>
-                  <tr>
-                    <td>Current price</td>
-                    <td className="num">{RM(helper.price)}</td>
-                  </tr>
-                  <tr>
-                    <td>Current margin</td>
-                    <td className="num">{pct(helperCurrentMargin)}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1px 1fr', gap: 16, alignItems: 'stretch', margin: '14px 0' }}>
+                <div style={{ textAlign: 'center', padding: '12px 8px', background: 'var(--paper)', borderRadius: 'var(--radius-s)' }}>
+                  <div style={{ fontSize: 11, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: 600 }}>Cost / unit</div>
+                  <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{RM(helperCost)}</div>
+                  <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                    current price {RM(helper.price)} · margin {pct(helperCurrentMargin)}
+                  </div>
+                </div>
+                <div style={{ background: 'var(--line)' }} />
+                <div style={{ textAlign: 'center', padding: '12px 8px', background: 'var(--red-soft)', borderRadius: 'var(--radius-s)' }}>
+                  <div style={{ fontSize: 11, color: 'var(--red)', textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: 600 }}>Suggested price</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, color: 'var(--red-dark)', marginTop: 2, lineHeight: 1.15 }}>
+                    {RM(helperSuggested)}
+                  </div>
+                  <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                    {helperDiff > 0.005 ? `▲ ${RM(helperDiff)} above current` : helperDiff < -0.005 ? `▼ ${RM(-helperDiff)} below current` : 'same as current'}
+                    {' '}· nearest RM 0.50
+                  </div>
+                </div>
+              </div>
               <label className="field">
-                Target margin: {helperMargin}%
+                <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <span>Target margin</span>
+                  <strong style={{ fontSize: 15, color: 'var(--red)' }}>{helperMargin}%</strong>
+                </span>
                 <input
                   type="range" min="0" max="80" step="1" value={helperMargin}
                   onChange={(e) => setHelperMargin(Number(e.target.value))}
-                  style={{ padding: '0' }}
                 />
               </label>
-              <p style={{ margin: '10px 0 0', fontSize: '15px' }}>
-                Suggested price: <strong>{RM(helperSuggested)}</strong>{' '}
-                <span className="muted">(rounded up to the nearest RM 0.50)</span>
-              </p>
             </>
           )}
         </div>
         <div className="card">
           <h2 className="section-title">Why this page matters</h2>
-          <p>
-            “From there I can cater how much I can sell this product and how much is my{' '}
-            <em>keuntungan</em> (profit).” — the Owner
-          </p>
-          <p className="muted">
+          <div className="callout ok" style={{ padding: '12px 14px', marginBottom: 14 }}>
+            <span className="co-icon">%</span>
+            <span className="co-body">
+              “From there I can cater how much I can sell this product and how much is my{' '}
+              <em>keuntungan</em> (profit).” — the Owner
+            </span>
+          </div>
+          <p className="muted" style={{ margin: 0 }}>
             The client currently does no margin calculation — this is her first costing tool.
             Every ingredient price you record here flows straight into recipe costs, margins and
             suggested prices, so pricing decisions stop being guesswork.
