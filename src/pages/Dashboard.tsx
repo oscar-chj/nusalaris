@@ -4,7 +4,7 @@ import { PageHead } from '../App'
 import { useStore } from '../lib/store'
 import type { Channel, ExpenseType, PaymentMethod } from '../types'
 import {
-  RM, monthKey, monthlyAggregate, productPerformance, orderOutstanding, agingBucket,
+  RM, RMnum, monthKey, monthlyAggregate, productPerformance, orderOutstanding, agingBucket,
 } from '../lib/domain'
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, Legend,
@@ -133,22 +133,22 @@ export default function Dashboard({ toast }: { toast: (msg: string) => void }) {
       <div className="grid cols-4 mb">
         <div className="card kpi ok hoverable">
           <span className="k-label">Income this month</span>
-          <span className="k-value">{RM(analytics.income)}</span>
+          <span className="k-value"><span className="rm-cur">RM</span>{RMnum(analytics.income)}</span>
           <span className="k-note">Payments received in {monthLabel(analytics.thisMonth)}</span>
         </div>
         <div className="card kpi warn hoverable">
           <span className="k-label">Expenses this month</span>
-          <span className="k-value">{RM(analytics.expenses)}</span>
+          <span className="k-value"><span className="rm-cur">RM</span>{RMnum(analytics.expenses)}</span>
           <span className="k-note">Utilities {RM(analytics.expenseByType.utilities)} · Salaries {RM(analytics.expenseByType.salaries)}</span>
         </div>
         <div className={`card kpi ${analytics.profit >= 0 ? 'ok' : 'bad'} hoverable`}>
           <span className="k-label">Profit this month</span>
-          <span className="k-value">{RM(analytics.profit)}</span>
+          <span className="k-value"><span className="rm-cur">RM</span>{RMnum(analytics.profit)}</span>
           <span className="k-note">Income − expenses (incl. other {RM(analytics.expenseByType.other)})</span>
         </div>
         <div className="card kpi bad hoverable">
           <span className="k-label">Outstanding (all time)</span>
-          <span className="k-value">{RM(analytics.outstandingTotal)}</span>
+          <span className="k-value"><span className="rm-cur">RM</span>{RMnum(analytics.outstandingTotal)}</span>
           <span className="k-note">{analytics.outstandingOrders.length} invoice{analytics.outstandingOrders.length === 1 ? '' : 's'} not fully paid</span>
         </div>
       </div>

@@ -4,6 +4,10 @@ import type { Order, StatementRow, Ingredient, Recipe, MatchSuggestion, AppData 
 export const RM = (n: number): string =>
   'RM ' + n.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+/** Numeric part only (for hero figures where the currency is a styled prefix). */
+export const RMnum = (n: number): string =>
+  n.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 export const fmtDate = (iso: string): string =>
   new Date(iso).toLocaleDateString('en-MY', { day: '2-digit', month: 'short', year: 'numeric' })
 

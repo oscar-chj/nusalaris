@@ -162,8 +162,13 @@ a:hover { text-decoration: underline; }
 .kpi.bad::before { background: var(--bad); }
 .kpi.warn::before { background: var(--yellow); }
 .kpi .k-label { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
-.kpi .k-value { font-size: 26px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
-.kpi .k-note { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.kpi .k-value {
+  font-size: 24px; font-weight: 700; margin-top: 4px;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.5px;
+  white-space: nowrap; line-height: 1.2;
+}
+.kpi .k-value .rm-cur { font-size: 0.62em; font-weight: 600; letter-spacing: 0; opacity: 0.75; margin-right: 3px; }
+.kpi .k-note { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
 .kpi.ok .k-value { color: var(--ok); }
 .kpi.bad .k-value { color: var(--bad); }
 .kpi.warn .k-value { color: var(--warn); }
