@@ -112,6 +112,20 @@ export default function Reconcile({ toast }: { toast: (msg: string) => void }) {
     toast(`Manually matched ${RM(row.amount)} — payment recorded`)
   }
 
+  const ignoreRow = (row: StatementRow) => {
+    update('statementRows', data.statementRows.map((r) =>
+      r.id === row.id ? { ...r, status: 'ignored' as const } : r
+    ))
+    toast('Row ignored — hidden from matching (not a customer payment)')
+  }
+
+  const unignoreRow = (row: StatementRow) => {
+    update('statementRows', data.statementRows.map((r) =>
+      r.id === row.id ? { ...r, status: 'unmatched' as const } : r
+    ))
+    toast('Row restored to unmatched')
+  }
+
   const recordCash = () => {
     const amt = Number(cashAmount)
     if (!cashOrder || !amt || amt <= 0) {
@@ -348,7 +362,10 @@ export default function Reconcile({ toast }: { toast: (msg: string) => void }) {
                               ))}
                             </select>
                             <button className="btn small" onClick={() => manualMatch(r, matchSel[r.id] ?? '')}>Match</button>
+                            <button className="btn ghost small" title="Not a customer payment — hide from matching" onClick={() => ignoreRow(r)}>Ignore</button>
                           </div>
+                        ) : r.status === 'ignored' ? (
+                          <button className="btn ghost small" title="Bring this row back into matching" onClick={() => unignoreRow(r)}>Un-ignore</button>
                         ) : (
                           <span className="muted">—</span>
                         )}

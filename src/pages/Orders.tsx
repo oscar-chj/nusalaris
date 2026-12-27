@@ -335,19 +335,19 @@ export default function Orders({ toast }: { toast: (msg: string) => void }) {
   return (
     <div>
       <PageHead title="Sales & Invoices" sub="Every sale, catering order and document in one place — open a row to see the full invoice and its payments.">
-        {isOwner && (
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn" onClick={() => setMode(mode === 'sale' ? 'none' : 'sale')}>
-              + New sale
-            </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn" title="Key in a day's sales" onClick={() => setMode(mode === 'sale' ? 'none' : 'sale')}>
+            + New sale
+          </button>
+          {isOwner && (
             <button className="btn ghost" onClick={() => setMode(mode === 'catering' ? 'none' : 'catering')}>
               + New catering order
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </PageHead>
 
-      {mode === 'sale' && isOwner && (
+      {mode === 'sale' && (
         <SaleForm
           customers={data.customers}
           products={data.products.filter((p) => p.category !== 'Catering')}
