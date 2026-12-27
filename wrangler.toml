@@ -1,0 +1,9 @@
+name = "nusalaris"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+# Nusalaris is a pure static SPA (Vite build output in dist/).
+# Cloudflare Pages serves it directly — no Workers, no rewrites needed
+# (routing uses HashRouter). Deploy with either:
+#   npx wrangler pages deploy dist --project-name nusalaris
+# or connect the GitHub repo in the Cloudflare dashboard (preset: Vite).
